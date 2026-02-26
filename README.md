@@ -1,36 +1,27 @@
-# serverless-lambda-triggers
+# serverless-lambda-triggers — branch `http-trigger`
 
-> Repositório didático — 3 tipos de trigger do AWS Lambda em Java + Spring Cloud Function.
-> Domínio: processador de crédito financeiro.
+> Lambda acionada por requisição HTTP via API Gateway.
 
-## Navegação entre branches
+## Como funciona
 
-| Branch | Trigger | O que demonstra |
-|--------|---------|-----------------|
-| `main` | Visão Geral | Conceitos, diagramas e comparações |
-| `http-trigger` | API Gateway → Lambda | Lambda acionada por HTTP REST |
-| `s3-trigger` | S3 Upload → Lambda | Lambda acionada por upload de arquivo |
-| `schedule-trigger` | EventBridge → Lambda | Lambda acionada por agendamento cron |
+```
+Cliente → POST /credits/analyze
+       → API Gateway (valida, roteia)
+       → Lambda (avalia crédito)
+       → DynamoDB (persiste resultado)
+       → HTTP 200/422 de volta ao cliente
+```
 
-## Como rodar localmente
+## Rodar localmente
 
 ```bash
-# Pré-requisitos: Java 17+, Docker, AWS SAM CLI
 docker-compose up -d
-git checkout http-trigger   # ou s3-trigger / schedule-trigger
 sam build
 sam local invoke CreditAnalysisFunction --event events/sample-event.json
+sam local start-api  # sobe em http://localhost:3000
 ```
 
-## Estrutura comum
+## Cold Start
 
-```
-src/main/java/com/bank/
-├── handler/    ← handler do trigger (muda por branch)
-├── service/    ← lógica de negócio (igual em todas)
-├── domain/     ← entidades (igual em todas)
-└── config/     ← configuração Spring/Lambda
-events/         ← payloads de exemplo para teste local
-template.yaml   ← AWS SAM
-docker-compose.yml  ← LocalStack
-```
+O http-trigger é onde o Cold Start mais impacta — o cliente está esperando.
+Mitigação aplicada: dependências inicializadas fora do handleRequest.
